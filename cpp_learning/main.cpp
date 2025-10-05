@@ -11,32 +11,83 @@ public:
 	/// Constructs an IntArray with a specified number of elements.
 	/// </summary>
 	/// <param name="n">The number of elements in the array.</param>
-	explicit IntArray(int n);
+	explicit IntArray(int n)
+	{
+		n_ = (n > 0) ? n : 0;
+
+		if (n_ > 0)
+		{
+			data_ = new int[n_]();
+		}
+		else
+		{
+			data_ = nullptr;
+		}
+	}
 
 	/// <summary>
 	/// Constructs an IntArray object from a raw array of integers.
 	/// </summary>
 	/// <param name="array">Pointer to the first element of the integer array.</param>
 	/// <param name="n">The number of elements in the array.</param>
-	explicit IntArray(int* array, int n);
+	explicit IntArray(int* array, int n)
+	{
+		if (array)
+		{
+			n_ = (n > 0) ? n : 0;
+
+			if (n > 0)
+			{
+				data_ = new int[n_]();
+
+				for (int i = 0; i < n_; i++)
+				{
+					data_[i] = array[i];
+				}
+			}
+			else
+			{
+				data_ = nullptr;
+			}
+		}
+		else
+		{
+			// If the array is null just initialize the data to null.
+			data_ = nullptr;
+			n_ = 0;
+		}
+	}
 
 	/// <summary>
 	/// Destroys the IntArray object and releases any resources it holds.
 	/// </summary>
-	~IntArray();
+	~IntArray()
+	{
+		// Release resources.
+		delete[] data_;
+		n_ = 0;
+	}
 
 	/// <summary>
 	/// Provides access to the element at the specified index.
 	/// </summary>
 	/// <param name="i">The index of the element to access.</param>
 	/// <returns>A reference to the element at the given index.</returns>
-	int& operator[](int i);
+	int& operator[](int i)
+	{
+		// Return the element at the provided index.
+		return data_[i];
+	}
 
 	/// <summary>
 	/// Returns the number of elements contained in the object.
 	/// </summary>
 	/// <returns>The number of elements as an integer.</returns>
-	int size() const noexcept;
+	int size() const noexcept
+	{
+		// Return the size of the data.
+		return n_;
+	}
 
 	IntArray(const IntArray&) = delete; // Disallow copy for now.
 
@@ -46,14 +97,41 @@ public:
 	/// Move constructor for the IntArray class.
 	/// </summary>
 	/// <param name="">An rvalue reference to another IntArray object to move from.</param>
-	IntArray(IntArray&&) noexcept; // Move allowed.
+	IntArray(IntArray&& other) noexcept // Move allowed.
+		: data_(other.data_), n_(other.n_) // This assigns the instance data to the source data
+	{
+		// Release data pointer from source object so its 
+		// destructor doesn't free memory multiple times.
+		other.data_ = nullptr;
+		other.n_ = 0;
+	}
 
 	/// <summary>
 	/// Move assignment operator for the IntArray class.
 	/// </summary>
 	/// <param name="">Rvalue reference to another IntArray whose contents will be moved.</param>
 	/// <returns>Returns a reference to the assigned IntArray object.</returns>
-	IntArray& operator=(IntArray&&) noexcept; // Move allowed.
+	IntArray& operator=(IntArray&& other) noexcept // Move allowed.
+	{
+		if (this != &other)
+		{
+			// Delete the existing array.
+			delete[] data_;
+
+			// Move data and its length from 
+			// source object to current object.
+			data_ = other.data_;
+			n_ = other.n_;
+
+			// Release data pointer from source object so its 
+			// destructor doesn't free memory multiple times.
+			other.data_ = nullptr;
+			other.n_ = 0;
+		}
+
+		// If it's the same object just return it.
+		return *this;
+	}
 
 private:
 	/// <summary>
@@ -66,98 +144,6 @@ private:
 	/// </summary>
 	int n_;
 };
-
-IntArray::IntArray(int n)
-{
-	n_ = (n > 0) ? n : 0;
-
-	if (n_ > 0)
-	{
-		data_ = new int[n_]();
-	}
-	else
-	{
-		data_ = nullptr;
-	}
-}
-
-IntArray::IntArray(int* array, int n)
-{
-	if (array)
-	{
-		n_ = (n > 0) ? n : 0;
-
-		if (n > 0)
-		{
-			data_ = new int[n_]();
-
-			for (int i = 0; i < n_; i++)
-			{
-				data_[i] = array[i];
-			}
-		}
-		else
-		{
-			data_ = nullptr;
-		}
-	}
-	else
-	{
-		// If the array is null just initialize the data to null.
-		data_ = nullptr;
-		n_ = 0;
-	}
-}
-
-IntArray::~IntArray()
-{
-	// Release resources.
-	delete[] data_;
-	n_ = 0;
-}
-
-int& IntArray::operator[](int i)
-{
-	// Return the element at the provided index.
-	return data_[i];
-}
-
-int IntArray::size() const noexcept
-{
-	// Return the size of the data.
-	return n_;
-}
-
-IntArray::IntArray(IntArray&& other) noexcept
-	: data_(other.data_), n_(other.n_) // This assigns the instance data to the source data
-{
-	// Release data pointer from source object so its 
-	// destructor doesn't free memory multiple times.
-	other.data_ = nullptr;
-	other.n_ = 0;
-}
-
-IntArray& IntArray::operator=(IntArray&& other) noexcept
-{
-	if (this != &other)
-	{
-		// Delete the existing array.
-		delete[] data_;
-
-		// Move data and its length from 
-		// source object to current object.
-		data_ = other.data_;
-		n_ = other.n_;
-
-		// Release data pointer from source object so its 
-		// destructor doesn't free memory multiple times.
-		other.data_ = nullptr;
-		other.n_ = 0;
-	}
-
-	// If it's the same object just return it.
-	return *this;
-}
 
 #pragma endregion
 
@@ -280,7 +266,7 @@ static int* CloneArray(const int* src, int n)
 /// <param name="begin">Pointer to the first element.</param>
 /// <param name="end">Pointer to the end of the range. Data will be written to the array from (begin) to (end - 1).</param>
 /// <param name="value">The value to write.</param>
-static void FillRange(int* begin, int* end, int value)
+static void FillRange(int* begin, int* end, int value) noexcept
 {
 	if ((!begin || !end) || begin > end)
 	{
@@ -298,7 +284,7 @@ static void FillRange(int* begin, int* end, int value)
 /// </summary>
 /// <param name="arr">The array to print.</param>
 /// <param name="size">The size of the array.</param>
-static void PrintArray(const int* arr, int size)
+static void PrintArray(const int* arr, int size) noexcept
 {
 	if (!arr || size < 1)
 	{
@@ -321,7 +307,7 @@ static void PrintArray(const int* arr, int size)
 /// Prints the elements of an IntArray to the standard output, separated by commas, ending with a period.
 /// </summary>
 /// <param name="data">The IntArray to be printed.</param>
-static void PrintArray(IntArray &data)
+static void PrintArray(IntArray &data) noexcept
 {
 	int count = data.size();
 
@@ -348,7 +334,7 @@ static void PrintArray(IntArray &data)
 /// <returns>0 on a successful run, non-zero if there was an error.</returns>
 int main()
 {
-#pragma region References Notes
+#pragma region References
 
 	/** Refrences
 	*		1. Must be initialized when declared.
@@ -357,7 +343,6 @@ int main()
 	*		4. Syntactically act like the object they alias.
 	*/
 
-#pragma endregion
 
 	int x = 42;
 	int& ref = x; // This should now point to x.
@@ -368,18 +353,21 @@ int main()
 
 	std::cout << "\ttest value x is now " << x << ".\n";
 
-#pragma region Pointers Notes
+#pragma endregion
+
+#pragma region Pointers
 	/** Pointers
 	*		1. Can be reseated to point to something else.
 	*		2. Can be null (nullptr).
 	*		3. Explicitly dereferenced with *. Ex: *somePtrVar
 	*/
-#pragma endregion
 
 	int y = 42; 
 	int* py = &y; // Points to y (we give it the memory address of y).
 	*py = 10; // Modifies value of y.
 	py = nullptr; // Pointer now points to nothing.
+
+#pragma endregion
 
 #pragma region Dynamic Memory Notes
 	/* Const and what it does.
@@ -448,7 +436,8 @@ int main()
 
 	std::cout << "\t<<< CloneArray() return values: \n\t\t";
 
-	PrintArray(arrCopy, arrSize);
+	PrintArray(arrCopy, arrSize); // Prints the elements of the cloned array and confirms it works.
+
 	FillRange(arrCopy, arrCopy + arrSize, 5);
 
 	std::cout << "\t<<< FillRange() values: \n\t\t";
